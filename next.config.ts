@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
   },
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
 };
 
 const withMDX = createMDX({

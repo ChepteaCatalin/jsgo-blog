@@ -23,7 +23,7 @@ export default function PostPreview({
           alt={`Cover Image for ${title}`}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1600px) 50vw, 704px"
-          priority={priority}
+          preload={priority}
           placeholder="blur"
           className="mt-0 object-cover"
         />

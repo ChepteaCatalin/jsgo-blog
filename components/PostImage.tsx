@@ -13,7 +13,7 @@ export default function PostImage({
       alt={`Cover Image for ${title}`}
       sizes="(max-width: 48rem) 100vw, 48rem"
       style={{ width: "100%", height: "auto" }}
-      priority
+      preload
       placeholder="blur"
     />
   );
