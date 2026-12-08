@@ -1,0 +1,101 @@
+import PostImage from "@/components/PostImage";
+import Cover from "@/public/covers/cheetah.jpg";
+
+export const metadata = {
+  title: "React as a UI Runtime",
+  description:
+    "Trying to understand Dan Abramov's perspective on React as a UI runtime.",
+};
+
+# React as a UI Runtime
+
+<PostImage src={Cover} title="React as a UI Runtime" />
+
+8 December 2026
+
+Original Post: [React as a UI Runtime](https://overreacted.io/react-as-a-ui-runtime/)
+
+You can be a proficient React user without knowing its internals. However, learning how it works is important to me out of curiosity.
+
+## Host Tree
+
+React is a library that updates a host tree in response to events occurring in a host environment. Its primary purpose is to build user interfaces, but it is not limited to that.
+
+A **host environment** refers to the platform where the code runs, such as a browser, iOS, Android, or Windows.
+
+A **host tree** is a tree data structure that represents the elements managed by a host environment. Usually, the host environment exposes imperative APIs for interacting with this tree, such as the DOM APIs in a browser. This is where React shines: directly manipulating the host tree can be cumbersome, especially as the application grows in complexity.
+
+In other words, React allows you to describe the desired state of the host tree declaratively. It then takes care of figuring out what needs to change and applying those changes to the actual host tree to make it match your description.
+
+Basically, React can be used in any environment that has a host tree that needs to be updated in response to events. However, there are some limitations:
+
+- **Stability.** The host tree should be relatively stable, meaning that most updates should not radically change its overall structure.
+- **Regularity.** The host tree should have a predictable structure and behavior, allowing it to be broken down into UI patterns that look and behave consistently.
+
+So, React is not just "The library for web and native user interfaces", as its documentation headline suggests. At its core, React is a runtime (a program) that coordinates updates to a host tree within a host environment.
+
+## Host Instances
+
+A **Host Instance** is an individual node in a host tree. For example, a DOM node is a host instance in a browser environment.
+
+Host instances have their own properties (e.g., `domNode.className`).
+
+The host environment usually exposes APIs for manipulating host instances. For example, in a browser, you can use DOM APIs such as `appendChild`, `removeChild`, `setAttribute`, and so on.
+
+## Renderers
+
+A **renderer** is a bridge between React and the host environment. It teaches React how to interact with a specific host environment and manipulate its host instances. React DOM and React Native are examples of renderers.
+
+There are multiple renderers for different host environments, and you can even create your own custom renderer.
+
+Renderers can operate in two different modes:
+
+- **Mutating.** In this mode, the renderer directly mutates existing host instances to reflect changes in the host tree. React DOM operates in this mode. You provide a DOM element as the root container to `createRoot()`, then call `root.render()` to tell React what to render. React DOM takes care of applying the necessary mutations to the DOM.
+- **Persistent.** In this mode, the renderer creates a new version of the host tree for each update, rather than directly mutating existing host instances. This is better for multi-threading. A good example for that is React Fabric, which is used internally by React Native.
+
+In summary, renderers are responsible for translating React's declarative descriptions of the UI into actual changes in the host environment. The choice between mutating and persistent modes depends on the specific requirements and constraints of the host environment.
+
+## React Elements
+
+React elements are the smallest building blocks of a React application, just as host instances are the smallest building blocks of a host tree.
+
+A React element describes what a host instance should look like and how it should behave, but it is not associated with any actual host instance.
+
+In other words, React elements are just plain JavaScript objects that describe what should be rendered.
+
+```javascript
+// JSX is a syntax sugar for these objects.
+// <button className="blue" />
+{
+  type: 'button',
+  props: { className: 'blue' }
+}
+```
+
+React elements can form a tree too:
+
+```javascript
+// JSX is a syntax sugar for these objects.
+// <dialog>
+//   <button className="blue" />
+//   <button className="red" />
+// </dialog>
+{
+  type: 'dialog',
+  props: {
+    children: [{
+      type: 'button',
+      props: { className: 'blue' }
+    }, {
+      type: 'button',
+      props: { className: 'red' }
+    }]
+  }
+}
+```
+
+Another important thing to understand is that **React elements are immutable**. If you want to change a React element, you cannot modify it directly. Instead, you must discard the old element and create a new one with updated properties or children. That's why React provides APIs like `createElement()` and `cloneElement()`, but no `modifyElement()` API. They create new React elements rather than modifying existing ones.
+
+React elements are like blueprints for the UI. You can also think of them as individual frames in a movie: each one describes how the UI should look at a particular point in time, but once created, it cannot be changed.
+
+In other words, a **React element is a lightweight, immutable JavaScript object that describes a unit of a React application's UI.**

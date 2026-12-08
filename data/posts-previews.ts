@@ -6,8 +6,17 @@ import howAmILearningReactCover from "@/public/covers/how-am-i-learning-react.jp
 import smallElephantCover from "@/public/covers/small-elephant.jpg";
 import nerdCover from "@/public/covers/nerd.jpg";
 import aristotle from "@/public/covers/aristotle.jpg";
+import cheetah from "@/public/covers/cheetah.jpg";
 
 export const postsPreviews: PostPreview[] = [
+  {
+    title: "React as a UI Runtime",
+    slug: "react-as-a-ui-runtime",
+    date: "2026-12-08",
+    coverImage: cheetah,
+    summary:
+      "Trying to understand Dan Abramov's perspective on React as a UI runtime.",
+  },
   {
     title: `React: Design Principles`,
     slug: "react-design-principles",
