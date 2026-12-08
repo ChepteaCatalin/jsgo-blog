@@ -99,3 +99,51 @@ Another important thing to understand is that **React elements are immutable**. 
 React elements are like blueprints for the UI. You can also think of them as individual frames in a movie: each one describes how the UI should look at a particular point in time, but once created, it cannot be changed.
 
 In other words, a **React element is a lightweight, immutable JavaScript object that describes a unit of a React application's UI.**
+
+Take this example. You have a React app rendering a counter button that increments its displayed value whenever you click it.
+
+```javascript
+function Counter() {
+  const [count, setCount] = useState(0);
+
+  return <button onClick={() => setCount(count + 1)}>Count: {count}</button>;
+}
+```
+
+Initially, React creates a React element describing the button, something like this:
+
+```javascript
+{
+  type: "button",
+  props: {
+    children: "Count: 0"
+  }
+}
+```
+
+React then creates the corresponding DOM node:
+
+```html
+<button>Count: 0</button>
+```
+
+After you click the button, `setCount` schedules a state update. React executes the `Counter` component again, creating a new React element:
+
+```javascript
+{
+  type: "button",
+  props: {
+    children: "Count: 1"
+  }
+}
+```
+
+The previous React element is not modified. The new one is a separate JavaScript object.
+
+React then reconciles the new element with the previous one. It sees that the new element still represents a `button`, occupies the same position in the tree, and only its children have changed. Therefore, React reuses the existing DOM node and updates its text content.
+
+This illustrates an important distinction: **React elements are descriptions of the UI, not the actual UI instances.**
+
+React can discard an old element description and create a new one without necessarily destroying and recreating the DOM node it describes.
+
+The DOM node would generally be destroyed and recreated if, for example, the element's type changed from `button` to `div`, or its identity changed because it received a different `key`.
