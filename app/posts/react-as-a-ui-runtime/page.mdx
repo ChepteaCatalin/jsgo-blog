@@ -98,6 +98,8 @@ Another important thing to understand is that **React elements are immutable**. 
 
 React elements are like blueprints for the UI. You can also think of them as individual frames in a movie: each one describes how the UI should look at a particular point in time, but once created, it cannot be changed.
 
+In other words, React elements are simply snapshots of the desired UI.
+
 In other words, a **React element is a lightweight, immutable JavaScript object that describes a unit of a React application's UI.**
 
 Take this example. You have a React app rendering a counter button that increments its displayed value whenever you click it.
@@ -147,3 +149,174 @@ This illustrates an important distinction: **React elements are descriptions of 
 React can discard an old element description and create a new one without necessarily destroying and recreating the DOM node it describes.
 
 The DOM node would generally be destroyed and recreated if, for example, the element's type changed from `button` to `div`, or its identity changed because it received a different `key`.
+
+## Entry Point
+
+Every React renderer has an **entry point**. This is an API that allows React to render a tree of React elements inside a host container instance.
+
+For example, in React DOM, the entry point is the `ReactDOM.createRoot` API, which allows you to render a tree of React elements inside a DOM container.
+
+```javascript
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App.tsx";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+```
+
+If a React element has child elements, React will recursively create host instances for them during the initial render as well.
+
+Basically, the entry point is the API that instructs React to transform a React element tree into a host tree.
+
+## Reconciliation
+
+The sole purpose of React is to make the host tree match the React element tree defined by the developer.
+
+The process of determining which operations are needed to transform the current host tree into the desired host tree is called **reconciliation**.
+
+Reconciliation answers one fundamental question for each node: should React reuse the existing host instance or replace it with a new one?
+
+- If the previous and next React elements at the same position have different types (e.g., `button` and `p`), React will recreate the corresponding host instance.
+- If they have the same type, React will reuse the existing host instance and update it to match the desired state and properties.
+
+Functional programming enthusiasts often advocate for recreation rather than mutation. However, we cannot afford to recreate the entire DOM tree on every render because:
+
+- It would be expensive and lead to performance issues.
+- It would cause the loss of browser-managed state, such as focus, scroll position, text selection, and more.
+
+## Conditional Rendering
+
+Very often, we need to render content conditionally. When new content appears on the page, it can change the order of elements, potentially causing React to recreate multiple elements that conceptually should simply be moved.
+
+How does React handle this?
+
+Take this example:
+
+```javascript
+import { createRoot } from "react-dom/client";
+
+const root = createRoot(document.getElementById("root")!);
+
+// First render
+root.render(
+  <dialog>
+    <input />
+  </dialog>
+);
+
+// Next render
+root.render(
+  <dialog>
+    <p>I was just added here!</p>
+    <input />
+  </dialog>
+);
+```
+
+Reconciliation will work as follows:
+
+- React will see that the `dialog` element already exists and can be reused.
+- It will see that the first child changed from `input` to `p`, so it will delete the existing input and create a new `p` element.
+- It will then see that the second child is an `input`, but the previous `dialog` had only one child. Therefore, it will create a new host instance for the input.
+
+Basically, instead of moving the existing input, React will recreate it. This leads to unnecessary work and the loss of browser-managed state associated with that element, such as focus, selection, and other input state.
+
+The good news is that React already has a way to avoid this problem in typical conditional rendering scenarios (we'll discuss keys later). This is particularly relevant because, in practice, we usually render through function components rather than calling `root.render()` directly for every update.
+
+Consider this example:
+
+```javascript
+function Form({ showMessage }) {
+  let message = null;
+
+  if (showMessage) {
+    message = <p>I was just added here!</p>;
+  }
+
+  return (
+    <dialog>
+      {message}
+      <input />
+    </dialog>
+  );
+}
+```
+
+If we convert this JSX into object notation, it would look conceptually like this:
+
+```javascript
+function Form({ showMessage }) {
+  let message = null;
+
+  if (showMessage) {
+    message = {
+      type: "p",
+      props: { children: "I was just added here!" },
+    };
+  }
+
+  return {
+    type: "dialog",
+    props: {
+      children: [message, { type: "input", props: {} }],
+    },
+  };
+}
+```
+
+Now suppose we change `showMessage` from `false` to `true`.
+
+- React will see `dialog` → `dialog`, so it will reuse the existing host instance.
+- It will see `null` → `p`, so it will create a new `p` element.
+- It will see `input` → `input`, so it will reuse the existing input element.
+
+Why does this work?
+
+When rendering conditionally, the position of the conditional expression in the children array remains the same, regardless of whether the condition evaluates to `true` or `false`.
+
+When `showMessage` is `false`, React receives `null` as the first child. When it becomes `true`, that same position is occupied by a `p` element.
+
+Although `null` does not produce a host instance, it still occupies a position in the children array as a placeholder element. This allows React to match the subsequent input element at the same position across renders.
+
+## Lists
+
+Consider that we render the following list:
+
+```javascript
+function ShoppingList({ list }) {
+  return (
+    <form>
+      {list.map((item) => (
+        <p>
+          You bought {item.name}
+          <br />
+          Enter how many do you want: <input />
+        </p>
+      ))}
+    </form>
+  );
+}
+```
+
+If we reorder the list, React will try to match the elements at the same positions in the previous and next trees, primarily based on their types.
+
+React will see that the elements at the corresponding positions still have the same types, but their content has changed. We still have a bunch of `p` elements, each containing text and an `input`.
+
+Since the types match, React will reuse the existing host instances and update their content and properties, even though, conceptually, it should have simply moved some existing instances.
+
+In this case, two problems can arise:
+
+- **Performance issues:** Instead of moving existing host instances, React performs unnecessary updates to their content and properties.
+- **Potential bugs and state loss:** Input elements may retain state associated with their previous positions rather than the items they conceptually belong to. For example, if the first and ninth items swap positions, the ninth item could end up with the input value previously entered for the first item.
+
+To solve this problem, React introduced the concept of **keys**.
+
+A key is a unique identifier for a React element among its siblings. In other words, keys need to be unique within the same parent, not across the entire React tree.
+
+With keys, even if the elements change their positions, React can identify which elements correspond to their previous counterparts.
+
+React compares the keys in the previous tree with those in the next tree to determine which elements can be reused, which need to be moved, and which need to be created or removed.
