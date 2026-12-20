@@ -459,3 +459,31 @@ This allows React to decide whether to execute the `Comments` component function
 
 1. **Performance:** It helps avoid unnecessary component execution when those components are not going to be rendered.
 2. **Reliability:** It makes our code less fragile by preventing components from executing in unintended contexts, such as when their parent component decides not to render them. This helps prevent unexpected errors and exceptions from crashing the entire application.
+
+## State
+
+We discussed earlier that React identifies elements by their conceptual positions in the tree, and that an element's state is associated with that position (e.g., focus, selection, input values, etc.).
+
+This means that even if a component re-renders multiple times, React can preserve its state as long as it remains at the same position in the tree.
+
+This mechanism is so useful that React also allows you to define your own local state, which is similarly associated with the component's position in the tree. That's why we have the `useState` Hook.
+
+## Consistency
+
+React splits its work into two phases: **Render** and **Commit**.
+
+### Render phase
+
+The render phase executes your components and performs reconciliation.
+
+The work performed during this phase is interruptible: React can pause, abort, or restart it without affecting the currently committed UI.
+
+Starting with React 18, concurrent rendering allows React to perform rendering work asynchronously, yielding control back to the main thread when necessary. This helps prevent long-running rendering tasks from blocking the main thread and keeps the UI responsive.
+
+### Commit phase
+
+The commit phase is responsible for applying the changes calculated during the render phase to the actual DOM (i.e., translating the React element tree into the host tree).
+
+Unlike the render phase, the commit phase is synchronous and cannot be interrupted. React applies the necessary DOM mutations together within a single commit.
+
+This is important because we generally want to avoid recalculating layouts and styles for every intermediate state, as well as prevent users from seeing partially updated UI.
