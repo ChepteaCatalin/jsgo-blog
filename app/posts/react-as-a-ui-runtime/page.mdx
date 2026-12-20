@@ -1,5 +1,6 @@
 import PostImage from "@/components/PostImage";
 import Cover from "@/public/covers/cheetah.jpg";
+import Link from "next/link";
 
 export const metadata = {
   title: "React as a UI Runtime",
@@ -320,3 +321,36 @@ A key is a unique identifier for a React element among its siblings. In other wo
 With keys, even if the elements change their positions, React can identify which elements correspond to their previous counterparts.
 
 React compares the keys in the previous tree with those in the next tree to determine which elements can be reused, which need to be moved, and which need to be created or removed.
+
+## Components
+
+**A component is a just function that takes props as arguments and returns a React element.** That's the simplest approximate definition of a component.
+
+## Purity
+
+For the record, React components must be <Link href="/posts/pure-function">pure functions</Link>. This strict rule is enforced to prevent bugs and avoid having to explain to beginners that some mutations are actually allowed in practice.
+
+In practice, local mutations (i.e., mutations of identifiers created within render functions) are generally allowed.
+
+Mutations that have no observable effect on the screen and do not affect other components are also generally allowed. This is because, in React, idempotency is often more important than strict function purity from a functional programming perspective.
+
+In other words, merely calling a component function shouldn’t by itself produce a change on the screen.
+
+My own mistake was that I was desperately contorting my code just to keep my components pure from a functional programming perspective, when, in fact, some mutations are perfectly acceptable in React.
+
+## Recursion
+
+React components are functions that should be called exclusively by React. **You should never call them directly**. React does something like this for you:
+
+```javascript
+// Somewhere inside React
+let type = reactElement.type; // Form
+let props = reactElement.props; // { showMessage: true }
+let result = type(props); // Whatever Form returns
+```
+
+Component functions must use PascalCase because this is how JSX distinguishes React components from built-in HTML elements. For example, `<Form />` is treated as a React component, whereas `<form />` is treated as a native HTML element. Consequently, the `type` is a string for built-in HTML elements and a function for React components.
+
+During reconciliation, if the `type` of a React element is a string, React treats it as a built-in HTML element and updates the corresponding DOM node accordingly. If the `type` is a function, React treats it as a component and **calls it** to obtain the next React element tree. React then recursively processes components until the entire tree has been reconciled.
+
+Obviously, if React encounters an element with a different `type` than the previous render, it will discard the old element and create a new one from scratch. Similarly, if the keys change, React will treat the elements as different and recreate them rather than reusing the existing ones.

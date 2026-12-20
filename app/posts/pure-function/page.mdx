@@ -53,3 +53,27 @@ Ansolutely not!
 **A program without side effects is also impossible to create.** At some point, it must interact with the outside world, which inherently involves side effects. Even reading from or writing to memory, consuming CPU cycles and power, or emitting heat as a result of your program’s execution already makes it impure.
 
 So, **function purity is a utopia**. Strive for it, but accept that you will never fully reach it. Use pure functions where they bring practical benefits. If you find yourself overengineering just to maintain purity, then pure functions may not be necessary in your context.
+
+## Difference from idempotent functions
+
+In mathematics, **idempotency** is the property of a function where applying it twice produces the same result as applying it once: `f(f(x)) = f(x)`.
+
+An example of an idempotent function is `abs()`, since `abs(abs(x)) = abs(x)` for all values of `x`.
+
+The main difference between an idempotent function and a pure function comes down to side effects. Pure functions cannot have side effects, whereas idempotent operations can have side effects as long as repeating the operation leaves the system in the same state.
+
+All pure functions are idempotent in the sense that calling them multiple times with the same arguments produces the same result without changing external state. However, not all idempotent operations are pure.
+
+Examples of idempotent but **not pure** operations include HTTP `PUT` and `DELETE` requests and certain database operations. They mutate external state (a side effect), so they are not pure. However, repeating the same operation produces no additional changes to the resulting state. A simpler example:
+
+```javascript
+let user = { id: 1, status: "pending" };
+
+// Impure (mutates external 'user' object), but Idempotent
+function activateUser(userObj) {
+  userObj.status = "active";
+}
+
+activateUser(user); // user.status is now 'active'
+activateUser(user); // user.status is still 'active' (same final state)
+```
