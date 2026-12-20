@@ -354,3 +354,108 @@ Component functions must use PascalCase because this is how JSX distinguishes Re
 During reconciliation, if the `type` of a React element is a string, React treats it as a built-in HTML element and updates the corresponding DOM node accordingly. If the `type` is a function, React treats it as a component and **calls it** to obtain the next React element tree. React then recursively processes components until the entire tree has been reconciled.
 
 Obviously, if React encounters an element with a different `type` than the previous render, it will discard the old element and create a new one from scratch. Similarly, if the keys change, React will treat the elements as different and recreate them rather than reusing the existing ones.
+
+## Inversion of Control
+
+The fact that you let React call your component functions instead of calling them yourself is a classic example of **Inversion of Control (IoC)**.
+
+This is an intentional design choice in React. By letting React call your component functions, React has the flexibility to do more than simply execute them. Essentially, you hand over your components to a system that can execute them in a smarter and more sophisticated way than you could by calling them yourself:
+
+- **Components become more than functions.** React can augment your components with features like local state and other useful abstractions that would be difficult to implement yourself.
+- **Component types participate in the reconciliation.** React can determine whether to update an existing component or create a new one based on its type and key, allowing for efficient updates and minimizing unnecessary re-renders.
+- **React can delay the reconciliation.** React has the ability to schedule updates and prioritize them based on factors like user interactions and system performance, allowing for more efficient rendering and a smoother user experience by not blocking the main thread.
+- **A better debugging story** by having better developer tools.
+- **Lazy Evaluation**
+
+## Lazy Evaluation
+
+When performing function composition in JavaScript, we expect the inner function to execute first because we can't obtain the result of the outer function without first evaluating its arguments:
+
+```javascript
+// (2) This gets computed second
+eat(
+  // (1) This gets computed first
+  prepareMeal(),
+);
+```
+
+Also, the inner function may have side effects that affect the outer function, which is another reason why the order of evaluation matters. Therefore, JavaScript guarantees that the inner function is evaluated first.
+
+Considering that React components are functions, we might assume that React immediately executes child components when rendering their parent components.
+
+```jsx
+<Eat>
+  <PrepareMeal />
+</Eat>
+```
+
+However, this is not the case. React components are expected to be relatively **pure**, so a child component should not have side effects that affect its parent. This means that **React does not need to execute a child component in order to execute its parent**.
+
+Consider this component putting `<Comments>` inside a `<Page>`:
+
+```js
+function Story({ currentUser }) {
+  // return {
+  //   type: Page,
+  //   props: {
+  //     user: currentUser,
+  //     children: { type: Comments, props: {} }
+  //   }
+  // }
+  return (
+    <Page user={currentUser}>
+      <Comments />
+    </Page>
+  );
+}
+```
+
+The `Page` component can render the children given to it inside some `Layout`:
+
+```js
+function Page({ user, children }) {
+  return <Layout>{children}</Layout>;
+}
+```
+
+But what if it has an early exit condition?
+
+```js
+function Page({ user, children }) {
+  if (!user.isLoggedIn) {
+    return <h1>Please log in</h1>;
+  }
+  return <Layout>{children}</Layout>;
+}
+```
+
+If we called `Comments()` as a function, it would execute immediately regardless of whether `Page` wants to render them or not:
+
+```jsx
+// {
+//   type: Page,
+//   props: {
+//     children: Comments() // Always runs!
+//   }
+// }
+<Page>{Comments()}</Page>
+```
+
+But if we pass a React element, we don’t execute `Comments` ourselves at all:
+
+```jsx
+// {
+//   type: Page,
+//   props: {
+//     children: { type: Comments }
+//   }
+// }
+<Page>
+  <Comments />
+</Page>
+```
+
+This allows React to decide whether to execute the `Comments` component function at all. For example, if our `Page` component ignores its `children` prop and renders `<h1>Please log in</h1>` instead, React won't even attempt to execute the `Comments` component. What's the point of this?
+
+1. **Performance:** It helps avoid unnecessary component execution when those components are not going to be rendered.
+2. **Reliability:** It makes our code less fragile by preventing components from executing in unintended contexts, such as when their parent component decides not to render them. This helps prevent unexpected errors and exceptions from crashing the entire application.
