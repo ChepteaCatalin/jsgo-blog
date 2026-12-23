@@ -487,3 +487,166 @@ The commit phase is responsible for applying the changes calculated during the r
 Unlike the render phase, the commit phase is synchronous and cannot be interrupted. React applies the necessary DOM mutations together within a single commit.
 
 This is important because we generally want to avoid recalculating layouts and styles for every intermediate state, as well as prevent users from seeing partially updated UI.
+
+## Memoization
+
+**When a parent component schedules an update by updating its state, React will reconcile the entire subtree of that component.** This is because React doesn't know whether changes in the parent will affect its children.
+
+In theory, this sounds highly inefficient, but in practice, it's usually fine. You can use memoization if your component tree is too deep or too wide.
+
+However, if you use the React Compiler, things change.
+
+## Raw Models
+
+Despite its name, React doesn't have any built-in reactive primitives in the same sense as frameworks like Angular and Vue or libraries like SolidJS. It also doesn't implement fine-grained reactivity.
+
+When a component schedules an update, React typically reconciles its entire subtree. This is because React doesn't automatically know whether an update in the parent affects its children. In theory, this sounds terribly inefficient, but in practice, it works well. You can use memoization to avoid unnecessary work when dealing with large or deeply nested component trees.
+
+There's even a running joke that React should have been called _Schedule_ rather than _React_.
+
+Not having fine-grained reactivity is a design choice. React doesn't need to maintain fine-grained reactive subscriptions between individual pieces of state and parts of the UI. Instead, it relies on re-rendering components and reconciling their output. This can make certain large-scale UI changes simpler and more efficient, although it doesn't automatically make React more performant than fine-grained reactive frameworks.
+
+Another interesting aspect of React is that it works with ordinary JavaScript data. You can pass data received from a network request directly to your components without wrapping it in signals or other reactive primitives. React is largely decoupled from the underlying data model.
+
+This means React's rendering work is primarily driven by the size of the rendered component tree rather than the size of the underlying data model. In simplified terms, the cost is closer to O(view size) than O(model size), assuming the view doesn't need to process the entire model.
+
+In many web applications, we can distinguish between two broad categories of updates: small, localized changes (such as updating a counter or toggling a button) and large changes (such as navigating to an entirely different page).
+
+For small, localized updates, fine-grained reactivity can be particularly efficient because only the affected parts of the UI need to update. However, React can also handle these cases efficiently with proper component boundaries, memoization, and, where applicable, the React Compiler.
+
+For large changes, such as navigating to a different page, React's approach can be advantageous. Rather than maintaining and updating a large network of fine-grained subscriptions, React can render the new component tree and reconcile it with the existing one. However, fine-grained frameworks can also handle these transitions efficiently, and React doesn't inherently have a performance advantage here.
+
+One disadvantage of React's approach becomes apparent in applications where the UI structure remains largely unchanged, but many individual values update frequently. Think of stock tickers, real-time dashboards, or financial trading applications.
+
+In these scenarios, repeatedly rendering component subtrees can introduce unnecessary work. Fine-grained reactivity is particularly well suited to this kind of workload because it can update individual parts of the UI without re-executing entire component subtrees.
+
+In such cases, you might consider using a fine-grained subscription system on top of React, or even choosing a framework with built-in fine-grained reactivity.
+
+## Batching
+
+React batches updates inside event handlers. It executes all the event handlers first and then triggers a single re-render, batching all the updates together. By "all event handlers," I mean the initial event handler and any subsequent event handlers triggered through event propagation (bubbling).
+
+Given this example
+
+```jsx
+function Parent() {
+  let [count, setCount] = useState(0);
+  return (
+    <div onClick={() => setCount(count + 1)}>
+      Parent clicked {count} times
+      <Child />
+    </div>
+  );
+}
+
+function Child() {
+  let [count, setCount] = useState(0);
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Child clicked {count} times
+    </button>
+  );
+}
+```
+
+When an event is dispatched, the child’s `onClick` fires first (triggering its `setState`). Then the parent calls `setState` in its own `onClick` handler.
+
+If React immediately re-rendered components in response to `setState` calls, we’d end up rendering the child twice:
+
+```text
+*** Entering React's browser click event handler ***
+Child (onClick)
+  - setState
+  - re-render Child // 😞 unnecessary
+Parent (onClick)
+  - setState
+  - re-render Parent
+  - re-render Child
+*** Exiting React's browser click event handler ***
+```
+
+We render the children twice, and one of those renders is unnecessary. We can't eliminate the second `Child` render because, following a state update, React might pass different props to the child. However, we can eliminate the first one.
+
+**This is why React batches updates inside event handlers:**
+
+```text
+*** Entering React's browser click event handler ***
+Child (onClick)
+  - setState
+Parent (onClick)
+  - setState
+*** Processing state updates                     ***
+  - re-render Parent
+  - re-render Child
+*** Exiting React's browser click event handler  ***
+```
+
+The `setState` calls in components wouldn’t immediately cause a re-render. Instead, React would execute all event handlers first, and then trigger a single re-render batching all of those updates together.
+
+Batching is good for performance but can be surprising if you write code like:
+
+```js
+const [count, setCount] = useState(0);
+
+function increment() {
+  setCount(count + 1);
+}
+
+function handleClick() {
+  increment();
+  increment();
+  increment();
+}
+```
+
+If we start with `count` set to `0`, these would just be three `setCount(1)` calls. To fix this, `setState` provides an overload that accepts an "updater" function:
+
+```js
+const [count, setCount] = useState(0);
+
+function increment() {
+  setCount((c) => c + 1);
+}
+
+function handleClick() {
+  increment();
+  increment();
+  increment();
+}
+```
+
+React would put the updater functions in a queue, and later run them in sequence, resulting in a re-render with `count` set to `3`.
+
+When state logic gets more complex than a few `setState` calls, I recommend expressing it as a local state reducer with the `useReducer` Hook. It’s like an evolution of this "updater" pattern where each update is given a name:
+
+```js
+const [counter, dispatch] = useReducer((state, action) => {
+  if (action === "increment") {
+    return state + 1;
+  } else {
+    return state;
+  }
+}, 0);
+
+function handleClick() {
+  dispatch("increment");
+  dispatch("increment");
+  dispatch("increment");
+}
+```
+
+The `action` argument can be anything, although an object is a common choice.
+
+## Call Tree
+
+As the article's title suggests, React can be considered a runtime.
+
+A programming language runtime usually has a call stack. When a function `a()` calls `b()` which itself calls `c()`, somewhere in the JavaScript engine there’s a data structure like `[a, b, c]` that "keeps track" of where you are and what code to execute next. Once you exit out of `c`, its call stack frame is gone — poof! It’s not needed anymore. We jump back into `b`. By the time we exit `a`, the call stack is empty.
+
+React differs from traditional programming languages in that it needs to render UI trees, so the call stack metaphor isn't entirely accurate. Instead of a conventional call stack, React maintains a "call tree". One important difference is that React doesn't discard tree frames immediately after execution. It needs to preserve the state and host instances associated with those frames so that users can continue interacting with the rendered UI.
+
+React maintains a "call tree" of components. It also needs to preserve the state and host instances associated with each component in that tree. This information is stored in a data structure called a `Fiber`. Basically, a Fiber is a JavaScript object that stores information associated with a component, including its state and references to its host instances. In other words, component state is stored in its Fiber.
+
+When the state is updated, React marks the Fibers below as needing reconciliation, and calls those components.
+
+If the reconciliation rules determine that a component should be unmounted, its corresponding Fiber node is discarded, along with its associated state and references to host instances. The host instances themselves are also removed from the UI.
