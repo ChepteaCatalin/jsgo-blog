@@ -1,0 +1,21 @@
+import PostImage from "@/components/PostImage";
+import Cover from "@/public/covers/optical-fiber-cable.jpg";
+
+export const metadata = {
+  title: "React Fiber Architecture",
+  description: "Trying to understand what a Fiber is and why React uses it.",
+};
+
+# React Fiber Architecture
+
+<PostImage src={Cover} title="React Fiber Architecture" />
+
+25 December 2026
+
+## Introduction
+
+React Fiber is one of the core architectural foundations of React's rendering engine.
+
+Its main feature is **incremental rendering**: the ability to break rendering work into smaller chunks and spread it across multiple frames.
+
+Other key features include the ability to pause, abort, or reuse work as new updates come in; the ability to assign priority to different types of updates; and new concurrency primitives.

@@ -7,8 +7,16 @@ import smallElephantCover from "@/public/covers/small-elephant.jpg";
 import nerdCover from "@/public/covers/nerd.jpg";
 import aristotle from "@/public/covers/aristotle.jpg";
 import cheetah from "@/public/covers/cheetah.jpg";
+import opticFiberCable from "@/public/covers/optical-fiber-cable.jpg";
 
 export const postsPreviews: PostPreview[] = [
+  {
+    title: "React Fiber Architecture",
+    slug: "react-fiber-architecture",
+    date: "2026-12-25",
+    coverImage: opticFiberCable,
+    summary: "Trying to understand what a Fiber is and why React uses it.",
+  },
   {
     title: "React as a UI Runtime",
     slug: "react-as-a-ui-runtime",
