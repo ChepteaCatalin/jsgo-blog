@@ -650,3 +650,7 @@ React maintains a "call tree" of components. It also needs to preserve the state
 When the state is updated, React marks the Fibers below as needing reconciliation, and calls those components.
 
 If the reconciliation rules determine that a component should be unmounted, its corresponding Fiber node is discarded, along with its associated state and references to host instances. The host instances themselves are also removed from the UI.
+
+React represents the component tree using a data structure called the Fiber tree. Each Fiber corresponds to a component (or another unit of work) and holds information associated with it, such as its props, state, and, when applicable, a reference to its corresponding host instance. During rendering, React traverses the Fiber tree and calls function components when necessary. As components render, React updates the corresponding Fibers with the information needed to preserve their state and track changes between renders.
+
+Basically, during rendering, React executes all the functions in the "call tree". When exiting a "call tree" frame, it saves the component's data in the corresponding Fiber node. Hooks are implemented as linked lists. When you call a hook, React moves the pointer to the next item in the list. When exiting a "call tree" frame, React preserves the resulting list in the corresponding Fiber node until the next render.
