@@ -1,0 +1,98 @@
+import PostImage from "@/components/PostImage";
+import Cover from "@/public/covers/outlets.webp";
+
+export const metadata = {
+  title: "React Components, Elements, and Instances",
+  description:
+    "Understanding the difference between components, their instances, and elements",
+};
+
+# React Components, Elements, and Instances
+
+<PostImage src={Cover} title="React Components, Elements, and Instances" />
+
+10 November 2026
+
+Newbies might think that **components, component instances, and elements** are synonymous terms for things that appear on the screen. This is incorrect. All three terms have distinct meanings.
+
+## Component
+
+A component is a function (or class) that describes how a part of the UI should be rendered. It is essentially a reusable piece of logic that returns React elements.
+
+```jsx
+function Button() {
+  return <button>Click me</button>;
+}
+```
+
+## Component Instance
+
+A component instance represents a particular occurrence of a component in the React component tree. For example:
+
+```jsx
+function App() {
+  return (
+    <>
+      <Button />
+      <Button />
+    </>
+  );
+}
+```
+
+There is one `Button` component definition but two distinct component instances in the React tree. Each instance can have its own state and lifecycle.
+
+## Element
+
+An element is a lightweight, **immutable** JavaScript object that describes what should be rendered (i.e. describes a component instance or DOM node). An element describes the component type and its props. It does not represent an actual rendered component or DOM node (i.e. an element is not an actual instance, but only a description or a snapshot).
+
+For example:
+
+```jsx
+function Button() {
+  return <button className="primary">Click me</button>;
+}
+
+const element = <Button />;
+```
+
+In React, `element` is a plain JavaScript object that looks conceptually like this:
+
+```js
+{
+  $$typeof: Symbol(react.transitional.element),
+  type: Button,
+  key: null,
+  props: {},
+  _owner: null
+}
+```
+
+Notice that `type` references the actual `Button` function, not its rendered output.
+
+Now consider a host element:
+
+```jsx
+const element = <button className="primary">Click me</button>;
+```
+
+Its object looks conceptually like this:
+
+```js
+{
+  $$typeof: Symbol(react.transitional.element),
+  type: "button",
+  key: null,
+  props: {
+    className: "primary",
+    children: "Click me"
+  },
+  _owner: null
+}
+```
+
+React elements are not necessarily component elements. So, `<button />` creates a host element, whereas `<Button />` creates an element whose type is a React component. Basically, when `type` is string, it represents a host element, and when `type` is a function or class, it represents a component element.
+
+React elements can be nested via the `children` prop. An element describing a component is also an element, just like an element describing the DOM node. They can be nested and mixed with each other.
+
+We let React create, update, and destroy the real DOM instances. We describe them with elements we return from the components, and React takes care of managing the instances.

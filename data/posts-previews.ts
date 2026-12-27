@@ -6,6 +6,7 @@ import howAmILearningReactCover from "@/public/covers/how-am-i-learning-react.jp
 import smallElephantCover from "@/public/covers/small-elephant.jpg";
 import nerdCover from "@/public/covers/nerd.jpg";
 import aristotle from "@/public/covers/aristotle.jpg";
+import outlets from "@/public/covers/outlets.webp";
 import cheetah from "@/public/covers/cheetah.jpg";
 import opticFiberCable from "@/public/covers/optical-fiber-cable.jpg";
 
@@ -24,6 +25,14 @@ export const postsPreviews: PostPreview[] = [
     coverImage: cheetah,
     summary:
       "Trying to understand Dan Abramov's perspective on React as a UI runtime.",
+  },
+  {
+    title: "React Components, Elements, and Instances",
+    slug: "react-components-elements-and-instances",
+    date: "2026-11-10",
+    coverImage: outlets,
+    summary:
+      "Understanding the difference between components, their instances, and elements",
   },
   {
     title: `React: Design Principles`,
