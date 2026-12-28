@@ -100,4 +100,6 @@ That's the purpose of React Fiber. Fiber is reimplementation of the stack, speci
 
 The advantage of reimplementing the stack is that you can [keep stack frames in memory](https://www.facebook.com/groups/2003630259862046/permalink/2054053404819731/) and execute them however (and whenever) you want. This is crucial for accomplishing the goals we have for scheduling.
 
-Aside from scheduling, manually dealing with stack frames unlocks the potential for features such as concurrency and error boundaries. We will cover these topics in future sections.
+Aside from scheduling, manually dealing with stack frames unlocks the potential for features such as concurrency and error boundaries.
+
+Long story short **the idea of React Fiber is to not use the JavaScript stack but instead unroll what we would normally do on the stack and put it into heap objects**.
